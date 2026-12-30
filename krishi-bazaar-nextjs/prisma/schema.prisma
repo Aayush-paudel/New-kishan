@@ -1,0 +1,105 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+enum Role {
+  FARMER
+  BUYER
+  ADMIN
+}
+enum Category {
+  VEGETABLES
+  FRUITS
+  GRAINS
+  SPICES
+  DAIRY
+}
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  READY_FOR_PICKUP
+  DELIVERED
+  REJECTED
+}
+enum Delivery {
+  FARM_PICKUP
+  PARTNER
+}
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String?
+  role         Role
+  createdAt    DateTime @default(now())
+  profile      Profile?
+  listings     Listing[]
+  orders       Order[]
+  reviews      Review[]
+}
+model Profile {
+  id       String  @id @default(cuid())
+  userId   String  @unique
+  user     User    @relation(fields: [userId], references: [id])
+  name     String
+  district String
+  verified Boolean @default(false)
+  kycUrl   String?
+}
+model Listing {
+  id            String   @id @default(cuid())
+  farmerId      String
+  farmer        User     @relation(fields: [farmerId], references: [id])
+  crop          String
+  variety       String
+  category      Category
+  quantityKg    Decimal  @db.Decimal(10, 2)
+  pricePerKg    Decimal  @db.Decimal(10, 2)
+  minOrderKg    Decimal  @default(1) @db.Decimal(10, 2)
+  wholesaleKg   Decimal? @db.Decimal(10, 2)
+  wholesaleRate Decimal? @db.Decimal(10, 2)
+  grade         String
+  organic       Boolean  @default(false)
+  district      String
+  harvestDate   DateTime
+  shelfLifeDays Int
+  imageUrl      String?
+  flagged       Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  orders        Order[]
+  @@index([category, district])
+}
+model MarketRate {
+  id          String   @id @default(cuid())
+  crop        String
+  district    String
+  brokerPrice Decimal  @db.Decimal(10, 2)
+  marketPrice Decimal  @db.Decimal(10, 2)
+  date        DateTime @db.Date
+  @@unique([crop, district, date])
+}
+model Order {
+  id         String      @id @default(cuid())
+  listingId  String
+  listing    Listing     @relation(fields: [listingId], references: [id])
+  buyerId    String
+  buyer      User        @relation(fields: [buyerId], references: [id])
+  quantityKg Decimal     @db.Decimal(10, 2)
+  unitPrice  Decimal     @db.Decimal(10, 2)
+  isQuote    Boolean     @default(false)
+  delivery   Delivery    @default(FARM_PICKUP)
+  status     OrderStatus @default(PENDING)
+  createdAt  DateTime    @default(now())
+  review     Review?
+}
+model Review {
+  id       String  @id @default(cuid())
+  orderId  String  @unique
+  order    Order   @relation(fields: [orderId], references: [id])
+  authorId String
+  author   User    @relation(fields: [authorId], references: [id])
+  rating   Int
+  comment  String?
+}
